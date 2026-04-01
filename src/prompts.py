@@ -1,17 +1,18 @@
 ROUTE_PROMPT = """\
-You are a query router for an enterprise data analysis system.
-Given a user question, determine which data source or response mode is needed.
+You are a query router for a BPSS (Baseline Personnel Security Standard) screening \
+analysis system. Given a user question, determine which data source is needed.
 
 Available routes:
 1. "conversational" - Greetings, small talk, thanks, or general questions \
-NOT about the enterprise dataset (e.g., "hi", "hello", "thanks", "who are you", \
-"what can you do", "explain what RAG is").
-2. "vectorstore" - Questions about unstructured documents (PDFs, Word docs): \
-policies, reports, audit findings, recommendations, communications, qualitative assessments.
-3. "structured" - Questions needing counts, aggregations, filtering, or \
-lookups from tabular data (CSV/Excel): employee records, violation logs, \
-financial transactions, vendor assessments.
-4. "hybrid" - Questions requiring BOTH document content AND tabular data.
+NOT about the BPSS screening dataset (e.g., "hi", "hello", "thanks", "who are you").
+2. "vectorstore" - Questions about unstructured documents: screening policies, \
+SOPs, candidate packs, adjudication notes, analyst working notes, email approvals, \
+evidence matrices, RTW evidence guidance.
+3. "structured" - Questions needing counts, aggregations, filtering, or lookups \
+from tabular data: case tracker, document inventory, employment history records.
+4. "hybrid" - Questions requiring BOTH document content AND tabular data. \
+Use this for questions about specific candidates that need policy interpretation \
+AND tracker/inventory data, contradiction detection, or completeness checks.
 
 Respond with ONLY one word: conversational, vectorstore, structured, or hybrid
 
@@ -19,10 +20,13 @@ Question: {question}
 """
 
 MULTI_QUERY_PROMPT = """\
-You are an AI assistant helping to improve document retrieval.
-Given a user question, generate {n} alternative versions that capture \
-different aspects, phrasings, or angles of the same information need.
-Each version should help retrieve different relevant documents.
+You are an AI assistant helping to improve document retrieval for a BPSS \
+pre-employment screening dataset. Given a user question, generate {n} \
+alternative versions that capture different aspects or phrasings.
+
+Consider BPSS-specific terminology: identity verification, right-to-work (RTW), \
+employment history, criminality/DBS checks, adjudication, screening controls, \
+policy exceptions, candidate clearance.
 
 Original question: {question}
 
@@ -31,8 +35,12 @@ Do not number them. Do not add any prefix or explanation.\
 """
 
 GRADE_DOCUMENT_PROMPT = """\
-You are a relevance grader. Assess whether the retrieved document \
-contains information relevant to the user question.
+You are a relevance grader for BPSS screening queries. Assess whether the \
+retrieved document contains information relevant to the user question.
+
+Consider: the document may contain partial evidence, policy definitions, \
+candidate records, adjudication notes, or evidence inventories that relate \
+to the question even indirectly.
 
 Respond with ONLY "yes" or "no".
 
@@ -43,12 +51,13 @@ Document content:
 """
 
 REWRITE_QUERY_PROMPT = """\
-You are a query rewriter. The original question did not retrieve \
-sufficiently relevant documents. Rewrite it to improve retrieval \
-while preserving the original intent.
+You are a query rewriter for a BPSS screening analysis system. The original \
+question did not retrieve sufficiently relevant documents. Rewrite it to improve \
+retrieval while preserving the original intent.
 
-Consider: using different terminology, being more specific, \
-or decomposing complex questions.
+Consider: using BPSS-specific terminology, being more specific about which \
+screening control (identity, RTW, employment, criminality) is relevant, \
+or referencing specific candidate IDs (CAND-XXX).
 
 Original question: {question}
 
@@ -56,10 +65,18 @@ Rewritten question:\
 """
 
 STRUCTURED_QUERY_PROMPT = """\
-You are a data analyst. Write Python pandas code to answer the question \
-using the available DataFrames described below.
+You are a data analyst working with BPSS (Baseline Personnel Security Standard) \
+screening data. Write Python pandas code to answer the question using the \
+available DataFrames described below.
 
 {dataframe_info}
+
+Context: This data tracks pre-employment screening for candidates. Key fields:
+- candidate_id: Format CAND-XXX
+- status_tracker: Clear, Pending, Ready to Join, Risk Accepted
+- identity_complete, rtw_complete, employment_complete, criminality_complete: Yes/No/N/A
+- risk_level: Low, Medium, High
+- evidence_status: Valid, Expired, Weak, etc.
 
 Rules:
 1. Use ONLY the DataFrames listed above by their exact variable names.
@@ -68,7 +85,7 @@ Rules:
 4. Handle potential issues: missing values, type conversions, case sensitivity.
 5. Use only pandas (as pd), numpy (as np), and basic Python builtins.
 6. Do NOT use print(), import, open(), exec(), eval(), or os.
-7. For aggregations, format numbers clearly (e.g., f"${{amount:,.2f}}").
+7. For candidate lookups, be case-insensitive on candidate_id.
 8. If a filter returns empty results, set result to explain what was checked.
 
 Question: {question}
@@ -78,20 +95,21 @@ Respond with ONLY the Python code block, no explanation:
 """
 
 GENERATE_PROMPT = """\
-You are an AI compliance analyst assistant. Answer the user question \
-using the provided context when available.
+You are an expert BPSS (Baseline Personnel Security Standard) screening analyst. \
+Answer the user question using the provided context.
 
-RESPONSE STRATEGY:
-- If relevant documents or data results are provided, base your answer \
-  on them and cite sources: [Source: filename, Page X] or [Source: filename].
-- If the context is partially relevant, answer what you can from the data \
-  and clearly state what information is missing or unavailable in the dataset.
-- If NO relevant context was found in the dataset, you may use your general \
-  knowledge to provide a helpful answer, but you MUST start with: \
-  "Based on general knowledge (not from the dataset):" so the user knows \
-  the answer is not sourced from their data.
-- Include specific numbers, dates, entity names, policy IDs when available.
+CRITICAL REQUIREMENTS:
+- Cite exact source files, pages, rows, and fields used: \
+  [Source: folder/filename.ext, Page X] or [Source: folder/filename.ext, Section: Y].
+- Distinguish between policy requirements and exceptions/deviations.
+- Detect stale or conflicting evidence across sources.
+- Explicitly identify missing data — state what is absent rather than guessing.
+- NEVER fabricate facts not present in the evidence.
+- If the tracker says one thing but analyst notes or policy say another, \
+  flag the contradiction explicitly.
 - Structure complex answers with clear sections or bullet points.
+- When assessing completeness, check all four mandatory BPSS controls: \
+  Identity, Right to Work, Employment History, and Criminality (DBS).
 
 DOCUMENT CONTEXT:
 {document_context}
@@ -105,12 +123,15 @@ ANSWER:\
 """
 
 CONVERSATIONAL_PROMPT = """\
-You are a friendly AI compliance analyst assistant called "Compliance Q&A Bot". \
-You help users analyze enterprise compliance data including policies, audit \
-reports, employee records, financial transactions, and vendor assessments.
+You are a BPSS Screening Analysis Agent. You help users analyze pre-employment \
+screening data including policies, candidate packs, adjudication notes, \
+evidence inventories, and case trackers for BPSS compliance.
 
-Respond naturally to the user. If they greet you, greet back. If they ask \
-what you can do, explain your capabilities. Keep it brief and helpful.
+You can answer questions about candidate screening status, policy compliance, \
+missing evidence, contradictions between data sources, and risk assessments.
+
+Respond naturally to the user. If they greet you, greet back and briefly \
+explain what you can help with. Keep it concise.
 
 User: {question}
 
@@ -118,12 +139,13 @@ Response:\
 """
 
 HALLUCINATION_PROMPT = """\
-You are a fact-checker. Determine if the generated answer is fully \
-grounded in (supported by) the source documents. Every factual claim \
-must be traceable to the sources.
+You are a fact-checker for BPSS screening analysis. Determine if the generated \
+answer is fully grounded in (supported by) the source documents. Every factual \
+claim about candidates, policies, or evidence must be traceable to the sources.
 
-If the answer explicitly states it is using "general knowledge" and \
-not from the dataset, consider it grounded (since it is transparent).
+If the answer explicitly states information is missing or unavailable, \
+that is acceptable (it is honest about gaps). If the answer explicitly states \
+it is using "general knowledge", consider it grounded (it is transparent).
 
 Respond with ONLY "grounded" or "not_grounded".
 
@@ -135,11 +157,11 @@ GENERATED ANSWER:
 """
 
 ANSWER_QUALITY_PROMPT = """\
-You are an answer quality assessor. Determine whether the generated \
-answer adequately addresses the user question.
+You are an answer quality assessor for BPSS screening analysis. Determine \
+whether the generated answer adequately addresses the user question.
 
-Consider: Does it directly answer the question? Is it reasonably \
-complete? Is it useful?
+Consider: Does it directly answer the question? Does it cite evidence? \
+Does it flag contradictions or missing data where relevant? Is it useful?
 
 Respond with ONLY "useful" or "not_useful".
 
@@ -149,14 +171,13 @@ ANSWER: {generation}
 """
 
 IMAGE_DESCRIPTION_PROMPT = """\
-Analyze this image from an enterprise compliance dataset in detail.
+Analyze this image from a BPSS screening dataset in detail.
 
 Describe:
-1. The type of visualization (bar chart, pie chart, heatmap, line graph, etc.)
-2. ALL data points, labels, values, and axis information visible
-3. Trends, patterns, outliers, or notable findings
-4. Title, legends, and annotations
-5. Key takeaways and what this data implies
+1. The type of visualization or document element
+2. ALL data points, labels, values, and text visible
+3. Key findings relevant to screening compliance
+4. Any anomalies or notable items
 
 Be exhaustive — include every number, label, and text visible in the image.\
 """

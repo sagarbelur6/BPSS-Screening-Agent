@@ -11,7 +11,4 @@ pymupdf
 python-docx
 pandas
 openpyxl
-pillow
 python-dotenv
-matplotlib
-fpdf2

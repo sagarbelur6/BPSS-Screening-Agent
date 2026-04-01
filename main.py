@@ -1,5 +1,7 @@
 """
-Agentic RAG System — Multi-format Enterprise Document Q&A
+BPSS Screening Agentic RAG System
+
+Analyzes BPSS pre-employment screening data across PDFs, DOCX, CSV, and XLSX files.
 
 Usage:
     python main.py                      # Interactive Q&A bot
@@ -34,7 +36,7 @@ load_dotenv()
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="Agentic RAG System")
+    parser = argparse.ArgumentParser(description="BPSS Screening Agentic RAG System")
     parser.add_argument("--query", "-q", type=str, help="Single question")
     parser.add_argument("--rebuild", action="store_true", help="Force rebuild index")
     parser.add_argument("--no-images", action="store_true", help="Skip image processing")
@@ -121,7 +123,7 @@ def main():
         return
 
     print("=" * 50)
-    print("  Compliance Q&A Bot  |  Ctrl+C to exit")
+    print("  BPSS Screening Agent  |  Ctrl+C to exit")
     print("=" * 50)
     print()
 

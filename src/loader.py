@@ -25,10 +25,10 @@ class DocumentLoader:
             raise FileNotFoundError(f"Dataset directory not found: {self.dataset_dir}")
 
     def discover_files(self) -> dict[str, list[Path]]:
-        """Scan the dataset directory and categorize files by type."""
+        """Recursively scan the dataset directory and categorize files by type."""
         categorized: dict[str, list[Path]] = {k: [] for k in self.config.SUPPORTED_EXTENSIONS}
 
-        for file_path in sorted(self.dataset_dir.iterdir()):
+        for file_path in sorted(self.dataset_dir.rglob("*")):
             if not file_path.is_file():
                 continue
             ext = file_path.suffix.lower()
@@ -110,10 +110,19 @@ class DocumentLoader:
 
     # ── Private loaders ──────────────────────────────────────────
 
+    def _source_label(self, path: Path) -> str:
+        """Build a source label preserving the subdirectory for traceability."""
+        try:
+            rel = path.relative_to(self.dataset_dir)
+            return str(rel).replace("\\", "/")
+        except ValueError:
+            return path.name
+
     def _load_pdf(self, path: Path) -> list[Document]:
         """Extract text and tables from a PDF, page by page."""
         doc = fitz.open(str(path))
         documents: list[Document] = []
+        source = self._source_label(path)
 
         for page_num in range(len(doc)):
             page = doc[page_num]
@@ -122,7 +131,7 @@ class DocumentLoader:
                 continue
 
             metadata = {
-                "source": path.name,
+                "source": source,
                 "file_type": "pdf",
                 "page_number": page_num + 1,
                 "total_pages": len(doc),
@@ -137,7 +146,10 @@ class DocumentLoader:
                     table_text = table_df.to_string(index=False)
                     if table_text.strip():
                         table_meta = {
-                            **metadata,
+                            "source": source,
+                            "file_type": "pdf",
+                            "page_number": page_num + 1,
+                            "total_pages": len(doc),
                             "element_type": "table",
                             "table_index": table_idx,
                         }
@@ -154,6 +166,7 @@ class DocumentLoader:
         """Extract paragraphs and tables from a Word document."""
         doc = DocxDocument(str(path))
         documents: list[Document] = []
+        source = self._source_label(path)
         current_section = "Introduction"
         section_text_parts: list[str] = []
         section_start = True
@@ -165,7 +178,7 @@ class DocumentLoader:
                 documents.append(Document(
                     page_content=text,
                     metadata={
-                        "source": path.name,
+                        "source": source,
                         "file_type": "docx",
                         "section_title": current_section,
                         "element_type": "text",
@@ -214,7 +227,7 @@ class DocumentLoader:
                             documents.append(Document(
                                 page_content=table_text,
                                 metadata={
-                                    "source": path.name,
+                                    "source": source,
                                     "file_type": "docx",
                                     "section_title": current_section,
                                     "element_type": "table",
@@ -247,7 +260,7 @@ class DocumentLoader:
         return Document(
             page_content=description,
             metadata={
-                "source": path.name,
+                "source": self._source_label(path),
                 "file_type": "image",
                 "element_type": "image_description",
             },

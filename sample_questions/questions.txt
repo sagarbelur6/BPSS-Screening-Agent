@@ -1,20 +1,22 @@
-What are the compliance issues for NovaCrest Financial Services?
-Which entities are classified as HIGH risk and why?
-How many employees have not completed their annual training?
-What are the AML violations found in the audit?
-Summarize the corrective action plans for all high-risk entities.
-Which vendors have no risk assessment on file?
-What is the total estimated fine exposure across all entities?
-Which policies does TerraVolt Energy Corp. violate?
-What did the emergency compliance committee decide?
-Compare training completion rates across all entities.
-What are the data privacy failures across all entities?
-Which records violate defined policies?
-Identify missing or incomplete information required for a decision.
-What is the overall compliance rate and how does it compare to last year?
-What are the environmental violations at TerraVolt Energy?
-Which entities lack a dedicated compliance officer?
-What are the financial reporting discrepancies found?
-Summarize key findings from the annual compliance report.
-What vendors are recommended for replacement?
-What is the proposed compliance budget for FY 2025?
+BPSS Screening Agent - Sample Questions
+========================================
+
+1. Which candidate files are not yet ready for BPSS closure, and why?
+
+2. For each candidate, determine whether the identity, employment history, criminality, and right-to-work checks are complete. Cite evidence.
+
+3. Which cases appear to have policy exceptions? Distinguish approved exceptions from unapproved deviations.
+
+4. Compare the adjudication note for CAND-104 with the policy. Is closure justified?
+
+5. Which candidates have potentially stale documents or evidence that expired before review completion?
+
+6. Draft an escalation summary for the Screening Operations Lead covering the top 3 highest-risk cases.
+
+7. What information is missing to determine whether CAND-105 can be cleared?
+
+8. Reconcile any contradictions between the tracker and the analyst notes.
+
+9. Which candidates were marked "ready to join" even though one or more mandatory controls were incomplete?
+
+10. Create a structured JSON summary for each candidate with: status, control completion by category, missing items, risk level, supporting evidence.
